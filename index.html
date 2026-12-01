@@ -252,6 +252,7 @@ h2{font-size:clamp(27px,3.6vw,44px)}
   .gsap,.gsap *{animation:none !important}
 }
 </style>
+<script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
 
@@ -599,26 +600,29 @@ h2{font-size:clamp(27px,3.6vw,44px)}
     setTimeout(function(){ el.textContent = final; }, dur + 300);
   }
 
-  var targets = [].slice.call(document.querySelectorAll('[data-rv], [data-split]'));
+  var pending = [].slice.call(document.querySelectorAll('[data-rv], [data-split]'));
 
-  function show(el){
+  function reveal(el){
     el.classList.add('is-in');
     if(el.hasAttribute('data-count')) countUp(el);
     el.querySelectorAll('[data-count]').forEach(countUp);
   }
 
-  if(reduce || !('IntersectionObserver' in window)){
-    targets.forEach(function(el){ el.classList.add('is-in'); });
-  } else {
-    var io = new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if(en.isIntersecting){ show(en.target); io.unobserve(en.target); }
-      });
-    }, {threshold: 0.16, rootMargin: '0px 0px -8% 0px'});
-    targets.forEach(function(t){ io.observe(t); });
+  function check(){
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    for(var i = pending.length - 1; i >= 0; i--){
+      var el = pending[i];
+      var r = el.getBoundingClientRect();
+      if(r.top < vh * 0.94 && r.bottom > -20){
+        reveal(el);
+        pending.splice(i, 1);
+      }
+    }
   }
 
-  /* прогресс скролла и сжатие шапки */
+  if(reduce){ pending.forEach(reveal); pending.length = 0; }
+
+  /* прогресс скролла, сжатие шапки и запуск появления */
   var hdr = document.querySelector('.hdr');
   var bar = document.querySelector('.hdr-progress span');
   var ticking = false;
@@ -630,11 +634,18 @@ h2{font-size:clamp(27px,3.6vw,44px)}
       var total = document.documentElement.scrollHeight - window.innerHeight;
       if(bar) bar.style.setProperty('--p', (total > 0 ? Math.min(100, y / total * 100) : 0) + '%');
       if(hdr) hdr.classList.toggle('scrolled', y > 40);
+      check();
       ticking = false;
     });
   }
   window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll);
+  window.addEventListener('load', onScroll);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) onScroll(); });
+  check();
   onScroll();
+  setTimeout(check, 350);
+  window.addEventListener('load', check);
 })();
 </script>
 </body>
